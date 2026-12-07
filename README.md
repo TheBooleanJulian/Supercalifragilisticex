@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/assets/hero.png" alt="Supercalifragilisticex: Telegram bot that extracts calendar events from photos and text, then creates them in Google Calendar after confirmation" width="100%"></p>
+
 <div align="center">
 
 # Supercalifragilisticex
@@ -89,18 +91,14 @@ See `backend/README.md` for the full API reference and setup walkthrough, and `D
 - **v0.3.0** — Dual license under AGPLv3/commercial and restructure the README.
 - Earlier — Allow editing extracted event details before confirming; serve a landing page over HTTP for the custom domain; initial extraction + Google Calendar bot.
 
+<!-- tbj:license:start · managed by tbj-brand — edits inside are overwritten -->
 ## License
 
 This project is dual licensed.
 
-- Community Edition — [GNU Affero General Public License v3 (AGPLv3)](LICENSE). Free to use, modify, and self-host. If you distribute a modified version or run it as a network service, you must make the corresponding source available.
-- Commercial License — for organisations that want to embed, modify, or distribute this software without AGPLv3's obligations. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
-
----
-
-<div align="center">
-<sub>Built by <a href="https://github.com/TheBooleanJulian">@TheBooleanJulian</a></sub>
-</div>
+- **Community Edition** — [GNU Affero General Public License v3 (AGPLv3)](LICENSE). Free to use, modify, and self-host. If you distribute a modified version or run it as a network service, you must make the corresponding source available.
+- **Commercial License** — for organisations that want to embed, modify, or distribute this software without AGPLv3's obligations. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+<!-- tbj:license:end -->
 
 ## Cloudflare Worker edition (2.0.0)
 
