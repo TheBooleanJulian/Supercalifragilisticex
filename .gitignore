@@ -9,3 +9,5 @@ node_modules/
 .wrangler/
 .claude/
 *.log
+# Google Drive / Windows folder metadata, never commit
+desktop.ini
