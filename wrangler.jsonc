@@ -17,17 +17,17 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "vars": {
-    "BOT_USERNAME": ""
+    "BOT_USERNAME": "supercalifragilisticexbot"
   },
   "services": [{ "binding": "LLM", "service": "thebooleanjulian-llm" }],
-  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<from provision.mjs supercalifragilisticex>" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "2d460e56dbaf4014abe434e52a2c716e" }],
   "triggers": { "crons": ["0 23 * * *"] }, // 07:00 SGT morning brief
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": ["/webhook", "/healthz", "/status", "/brand/*"]
   },
-  // "routes": [{ "pattern": "supercalifragilisticex.thebooleanjulian.dev", "custom_domain": true }],
+  "routes": [{ "pattern": "supercalifragilisticex.thebooleanjulian.dev", "custom_domain": true }],
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "observability": { "enabled": true }
 }
