@@ -44,7 +44,9 @@ The Telegram bot is being incrementally refactored to call the new backend's HTT
 
 ## Screenshots
 
-_Screenshots coming soon._
+The Telegram chat itself is not shown here.
+
+![Landing page describing the bot: event extraction, editing before saving, Google Calendar and the morning brief](docs/screenshots/landing.png)
 
 ## Setup / Quick Start
 
