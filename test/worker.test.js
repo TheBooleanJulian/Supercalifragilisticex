@@ -24,7 +24,7 @@ function fakeSql() {
 
 const EVENTS = { events: [{ id: 'e1', title: 'Team dinner', date: '2026-11-12', start_time: '19:00', end_time: null, location: 'Marina Bay', description: null, is_all_day: false }] };
 
-function setup() {
+function setup(events = EVENTS) {
   const db = fakeSql();
   const calls = [];
   let cal = [];
@@ -43,7 +43,7 @@ function setup() {
     SQL: db.sql, BOT_TOKEN: '123:abc', WEBHOOK_SECRET: 's3', ALLOWED_USER_IDS: '42', BOT_USERNAME: 'supercalbot',
     GOOGLE_TOKEN_JSON: JSON.stringify({ client_id: 'c', client_secret: 's', refresh_token: 'r' }),
     ASSETS: { fetch: () => new Response('asset') },
-    LLM: { fetch: async (_u, init) => { env.llmRequest = JSON.parse(init.body); env.llmHeaders = init.headers; return Response.json({ choices: [{ message: { content: JSON.stringify(EVENTS) } }] }); } }
+    LLM: { fetch: async (_u, init) => { env.llmRequest = JSON.parse(init.body); env.llmHeaders = init.headers; return Response.json({ choices: [{ message: { content: JSON.stringify(events) } }] }); } }
   };
   return { env, db, calls, cal };
 }
@@ -96,6 +96,46 @@ test('edit a field, then add to calendar', async () => {
   await post(env, cb(`ok:${eid}`));
   assert.equal(db.pending.size, 0);
   assert.match(calls.at(-1).body.text, /Added!/);
+});
+
+// Regression: a photo of a WhatsApp chat ("13 Jan n 20 Jan ... from 4 - 530pm") came back without start_time, and
+// "Add to Calendar" failed with "Cannot read properties of undefined (reading 'split')". Now the bot asks for the time.
+test('missing start time: Add asks for it instead of failing, then creates the event', async () => {
+  const noTime = { events: [{ title: 'Photography workshop', date: '2027-01-13', end_time: null, location: null, description: null, is_all_day: false }] };
+  const { env, db, calls, cal } = setup(noTime);
+  await post(env, msg('photography workshop 13 jan'));
+  const eid = [...db.pending.keys()][0];
+  const card = calls.find((c) => c.method === 'sendMessage' && c.body.reply_markup);
+  assert.match(card.body.text, /no start time found/);
+  const cb = (data) => ({ update_id: 2, callback_query: { id: 'q', from: { id: 42 }, data, message: { message_id: 7, chat: { id: 42 } } } });
+
+  await post(env, cb(`ok:${eid}`));
+  assert.equal(cal.length, 0); // nothing sent to Google
+  assert.ok(db.pending.has(eid)); // still pending
+  assert.equal(db.editing.get('42').field, 'start_time');
+  assert.match(calls.at(-1).body.text, /Start time/);
+  assert.doesNotMatch(calls.at(-1).body.text, /split|Failed/);
+
+  await post(env, msg('16:00'));
+  await post(env, cb(`ok:${eid}`));
+  assert.equal(cal.length, 1);
+  const body = JSON.parse(cal[0].init.body);
+  assert.equal(body.start.dateTime, '2027-01-13T16:00:00');
+  assert.equal(body.end.dateTime, '2027-01-13T17:00:00');
+  assert.match(calls.at(-1).body.text, /Added!/);
+});
+
+test('loose model output (camelCase keys, "4 - 530pm") is normalised before it is stored', async () => {
+  const loose = { events: [{ title: 'Workshop part 1', date: '2027-01-13', startTime: '4 - 530pm' }, { title: 'Workshop part 2', startDate: '2027-01-20T16:00:00', endTime: '5:30 pm' }] };
+  const { env, db, calls, cal } = setup(loose);
+  await post(env, msg('workshops'));
+  const stored = [...db.pending.values()].map((p) => p.event);
+  assert.deepEqual(stored.map((e) => [e.date, e.start_time, e.end_time]), [['2027-01-13', '16:00', '17:30'], ['2027-01-20', '16:00', '17:30']]);
+  for (const eid of [...db.pending.keys()]) {
+    await post(env, { update_id: 2, callback_query: { id: 'q', from: { id: 42 }, data: `ok:${eid}`, message: { message_id: 7, chat: { id: 42 } } } });
+  }
+  assert.equal(cal.length, 2);
+  assert.equal(calls.filter((c) => /Added!/.test(c.body.text || '')).length, 2);
 });
 
 test('callbacks for another chat or an expired event do nothing harmful', async () => {
