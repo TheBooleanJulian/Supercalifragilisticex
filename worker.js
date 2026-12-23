@@ -12,7 +12,7 @@
 import { log, api, verifyWebhook, parseCommand, healthz, statusPage, serveBrand } from 'thebooleanjulian-bot-core';
 import { withDb, dbCheck } from 'thebooleanjulian-bot-core/db';
 import { createEvent, listEventsToday } from './gcal.js';
-import { FIELDS, SYSTEM_PROMPT, applyEdit, formatBrief, formatEvent, parseEvents, todayLabel } from './events.js';
+import { FIELDS, SYSTEM_PROMPT, applyEdit, formatBrief, formatEvent, missingField, normalizeEvent, parseEvents, todayLabel } from './events.js';
 
 const PENDING_TTL_DAYS = 7;
 
@@ -185,11 +185,24 @@ async function onCallback(env, cb) {
     return edit(env, cb, `✏️ Send the new <b>${FIELDS[field]}</b>:`, HTML);
   }
 
+  // The model can leave out the date or start time. Instead of failing at Google, ask for it and keep the event pending.
+  if (action === 'ok') {
+    const pending = await store.get(env, eid, chatId);
+    if (!pending) return noMarkup();
+    const checked = normalizeEvent(pending); // also tidies events stored before normalisation existed
+    const missing = missingField(checked);
+    if (missing) {
+      await store.set(env, eid, checked);
+      await store.startEdit(env, chatId, eid, missing, cb.message.message_id);
+      return edit(env, cb, `${formatEvent(checked)}\n\n✏️ I couldn't find this, so send the <b>${FIELDS[missing]}</b>:`, HTML);
+    }
+  }
+
   const ev = await store.take(env, eid, chatId);
   if (!ev) return noMarkup();
   if (action === 'ok') {
     try {
-      const link = await createEvent(env, ev);
+      const link = await createEvent(env, normalizeEvent(ev));
       return edit(env, cb, `✅ <b>Added!</b>\n${formatEvent(ev)}${link ? `\n\n<a href="${link}">Open in Calendar</a>` : ''}`, HTML);
     } catch (err) {
       log.error('calendar create failed', { error: err.message });

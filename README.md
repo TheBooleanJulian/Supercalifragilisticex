@@ -87,6 +87,7 @@ See `backend/README.md` for the full API reference and setup walkthrough, and `D
 
 ## Changelog
 
+- **2026-12-23** — Fix "Failed to create event: Cannot read properties of undefined (reading 'split')" when the model leaves out a start time. Events are normalised on extraction (camelCase keys, "4pm", "4 - 530pm"), and Add to Calendar asks for a missing date or start time instead of failing.
 - **2026-09-14** — Add FastAPI backend (PostgreSQL, Alembic migrations, availability engine, full CRUD APIs) and a Telegram-bot-refactor guide as the foundation for Accurova Calendar.
 - **v0.3.0** — Document self-hosting setup and a multi-tenant SaaS mode on the roadmap.
 - **v0.3.0** — Add a daily morning brief of the day's calendar events.
