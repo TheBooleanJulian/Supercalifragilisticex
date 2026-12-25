@@ -138,6 +138,26 @@ test('loose model output (camelCase keys, "4 - 530pm") is normalised before it i
   assert.equal(calls.filter((c) => /Added!/.test(c.body.text || '')).length, 2);
 });
 
+// Regression: a pasted chat invite with "Time: 10am - 4pm" found 1 event, then Add failed with the same
+// "reading 'split'" error. Covers the time arriving as one range field, and not arriving at all.
+test('invite with a "10am - 4pm" range in one field, or no time at all, never crashes Add', async () => {
+  const cb = (eid) => ({ update_id: 2, callback_query: { id: 'q', from: { id: 42 }, data: `ok:${eid}`, message: { message_id: 7, chat: { id: 42 } } } });
+  const base = { title: 'Birthday lunch', date: '2027-01-24', location: 'Function room', is_all_day: false };
+
+  const ranged = setup({ events: [{ ...base, time: '10am - 4pm' }] });
+  await post(ranged.env, msg('invite'));
+  await post(ranged.env, cb([...ranged.db.pending.keys()][0]));
+  const body = JSON.parse(ranged.cal[0].init.body);
+  assert.deepEqual([body.start.dateTime, body.end.dateTime], ['2027-01-24T10:00:00', '2027-01-24T16:00:00']);
+
+  const timeless = setup({ events: [{ ...base, start_time: null, end_time: '16:00' }] });
+  await post(timeless.env, msg('invite'));
+  await post(timeless.env, cb([...timeless.db.pending.keys()][0]));
+  assert.equal(timeless.cal.length, 0);
+  assert.match(timeless.calls.at(-1).body.text, /Start time/);
+  assert.doesNotMatch(timeless.calls.at(-1).body.text, /split|Failed/);
+});
+
 test('callbacks for another chat or an expired event do nothing harmful', async () => {
   const { env, calls } = setup();
   await post(env, { update_id: 3, callback_query: { id: 'q', from: { id: 42 }, data: 'ok:deadbeef', message: { message_id: 7, chat: { id: 42 } } } });
